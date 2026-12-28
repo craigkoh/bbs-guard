@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>History — BBS Guard</title>
+  <meta name="description" content="How BBS Guard grew from a small script on The Windows Source BBS into a tool other sysops can use.">
+  <link rel="stylesheet" href="css/bbs.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="ansi-bar">THE WINDOWS SOURCE BBS &nbsp;·&nbsp; SYSOP TOOLS</div>
+  <div class="wrap">
+    <header class="masthead">
+      <p class="logo">BBS <span>GUARD</span></p>
+      <p class="tagline">A connection-flood blocker for Windows-hosted telnet boards.</p>
+      <nav class="menu" aria-label="Main">
+        <h2>Main menu</h2>
+        <ol>
+          <li><a href="index.html"><span class="num">[1]</span> Home</a></li>
+          <li><a href="install.html"><span class="num">[2]</span> Install</a></li>
+          <li><a href="configuration.html"><span class="num">[3]</span> Configuration</a></li>
+          <li><a href="usage.html"><span class="num">[4]</span> Usage</a></li>
+          <li><a href="faq.html"><span class="num">[5]</span> FAQ</a></li>
+          <li><a href="history.html" aria-current="page"><span class="num">[6]</span> History</a></li>
+        </ol>
+      </nav>
+    </header>
+
+    <main id="content">
+      <h1>History</h1>
+      <p>BBS Guard started as a small script for one board. This page records how it grew, written for the November 2026 revival of The Windows Source BBS.</p>
+
+      <h2>The board</h2>
+      <p>The Windows Source BBS ran in Evansville, Indiana, in the mid-1990s on RemoteAccess. In 2026 it was revived from an old backup. The revived board runs in DOSBox-X on Windows and is reachable by telnet. The public site is <a href="https://windowssourcebbs.com">windowssourcebbs.com</a>.</p>
+
+      <h2>Once it was online</h2>
+      <p>A public telnet port does not stay quiet for long. After the revived board came up, scanners and automated callers started hammering the port. The BBS software could drop a session, but it could not keep a noisy address from connecting again a moment later.</p>
+
+      <h2><span class="history-date">November 1, 2026</span> — a small guard</h2>
+      <p>A short PowerShell script was written to count connections and block floods through Windows Firewall. The first version watched the telnet port, counted how often each remote address connected, and added a 24-hour block when the count ran too high. That was enough to quiet the port without turning the board into a closed system.</p>
+
+      <h2><span class="history-date">November 28, 2026</span> — the web proxy</h2>
+      <p>The board also offers a browser terminal. Every web caller arrives through the same fTelnet proxy address. Guard saw that shared address reconnect many times and blocked it. Browser logins stopped, while ordinary telnet callers were fine. The fix was an allowlist: some addresses must never be blocked, even when they look busy, because many people share them.</p>
+
+      <h2><span class="history-date">December 26, 2026</span> — a second port</h2>
+      <p>The board added a Commodore 64 PETSCII port. A front end on the same machine translates that traffic and connects to the BBS from localhost. Guard cannot see the real caller on the localhost hop, and it will never block localhost. The answer was to watch more than one port, including the public PETSCII port, so the real caller is visible. A firewall block still applies to every port, which is what you want once an address has earned a block.</p>
+
+      <h2><span class="history-date">December 28, 2026</span> — a tool for other sysops</h2>
+      <p>By then the script had a config file, an allowlist, block expiry that survived a restart, dry-run mode, and notes about the mistakes that taught those features. Craig decided to release it as a general tool for other sysops who host a telnet BBS on Windows. This repository is that release.</p>
+
+      <h2>Credit</h2>
+      <p>Craig Kohler, sysop of The Windows Source BBS<br>
+      <a href="https://windowssourcebbs.com">https://windowssourcebbs.com</a></p>
+    </main>
+
+    <footer>
+      <p>BBS Guard 1.0.0 · MIT License</p>
+    </footer>
+  </div>
+</body>
+</html>

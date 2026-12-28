@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configuration — BBS Guard</title>
+  <meta name="description" content="Configuration reference for BBS Guard, including ports, limits, allowlist, logs, ntfy, and webhook settings.">
+  <link rel="stylesheet" href="css/bbs.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="ansi-bar">THE WINDOWS SOURCE BBS &nbsp;·&nbsp; SYSOP TOOLS</div>
+  <div class="wrap">
+    <header class="masthead">
+      <p class="logo">BBS <span>GUARD</span></p>
+      <p class="tagline">A connection-flood blocker for Windows-hosted telnet boards.</p>
+      <nav class="menu" aria-label="Main">
+        <h2>Main menu</h2>
+        <ol>
+          <li><a href="index.html"><span class="num">[1]</span> Home</a></li>
+          <li><a href="install.html"><span class="num">[2]</span> Install</a></li>
+          <li><a href="configuration.html" aria-current="page"><span class="num">[3]</span> Configuration</a></li>
+          <li><a href="usage.html"><span class="num">[4]</span> Usage</a></li>
+          <li><a href="faq.html"><span class="num">[5]</span> FAQ</a></li>
+          <li><a href="history.html"><span class="num">[6]</span> History</a></li>
+        </ol>
+      </nav>
+    </header>
+
+    <main id="content">
+      <h1>Configuration reference</h1>
+      <p>Guard reads <code>config.json</code> from its own folder unless you pass <code>-ConfigPath</code>. If that file is missing, it falls back to <code>config.example.json</code>. Missing keys use the defaults below.</p>
+      <p>Restart Guard after you change the file. The scheduled task picks up the new settings the next time it starts.</p>
+
+      <h2>Example</h2>
+<pre><code>{
+  "Ports": [23],
+  "PollIntervalSeconds": 1,
+  "MaxConnectionsInWindow": 5,
+  "WindowSeconds": 60,
+  "MaxConcurrentConnections": 2,
+  "BlockDurationHours": 24,
+  "RuleGroup": "BBS-Guard",
+  "Allowlist": [
+    "203.0.113.0/24"
+  ],
+  "DryRun": false,
+  "LogDirectory": "logs",
+  "StateFile": "state\\blocks.json",
+  "Ntfy": {
+    "Enabled": false,
+    "ServerUrl": "https://ntfy.sh",
+    "Topic": "your-bbs-guard-topic",
+    "MinIntervalMinutes": 60
+  },
+  "Webhook": {
+    "Enabled": false,
+    "Url": "https://example.com/bbs-guard-hook"
+  }
+}</code></pre>
+      <p>The allowlist entry above is a documentation example, not a real proxy. Replace it with the addresses you actually need to spare.</p>
+
+      <h2>Keys</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Key</th>
+            <th>Default</th>
+            <th>Meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="Key"><code>Ports</code></td>
+            <td data-label="Default"><code>[23]</code></td>
+            <td data-label="Meaning">Local TCP ports to watch. Use a list when the board has more than one public port, for example a telnet port and a PETSCII proxy port.</td>
+          </tr>
+          <tr>
+            <td data-label="Key"><code>PollIntervalSeconds</code></td>
+            <td data-label="Default"><code>1</code></td>
+            <td data-label="Meaning">How long to wait between connection checks. Values below 1 are treated as 1.</td>
+          </tr>
+          <tr>
+            <td data-label="Key"><code>MaxConnectionsInWindow</code></td>
+            <td data-label="Default"><code>5</code></td>
+            <td data-label="Meaning">Guard blocks when the number of new connections in the window is <em>more than</em> this value. The default trips on the 6th connection.</td>
+          </tr>
+          <tr>
+            <td data-label="Key"><code>WindowSeconds</code></td>
+            <td data-label="Default"><code>60</code></td>
+            <td data-label="Meaning">Length of the rate window, in seconds.</td>
+          </tr>
+          <tr>
+            <td data-label="Key"><code>MaxConcurrentConnections</code></td>
+            <td data-label="Default"><code>2</code></td>
+            <td data-label="Meaning">Guard blocks when an address has <em>more than</em> this many connections open at once. The default trips at 3 open connections.</td>
+          </tr>
+          <tr>
+            <td data-label="Key"><code>BlockDurationHours</code></td>
+            <td data-label="Default"><code>24</code></td>
+            <td data-label="Meaning">How long a block lasts. Fractional hours are allowed.</td>
+          </tr>
+          <tr>
+            <td data-label="Key"><code>RuleGroup</code></td>
+            <td data-label="Default"><code>BBS-Guard</code></td>
+            <td data-label="Meaning">Windows Firewall group that holds every Guard rule. Uninstall and unblock-all use this group.</td>
+          </tr>
+          <tr>
+            <td data-label="Key"><code>Allowlist</code></td>
+            <td data-label="Default"><code>[]</code></td>
+            <td data-label="Meaning">Addresses or CIDR ranges that Guard must never block. Use this for a web-terminal proxy and any other shared gateway.</td>
+          </tr>
+          <tr>
+            <td data-label="Key"><code>DryRun</code></td>
+            <td data-label="Default"><code>false</code></td>
+            <td data-label="Meaning">When true, Guard logs would-be blocks and does not change the firewall or send alerts. The <code>-DryRun</code> switch has the same effect.</td>
+          </tr>
+          <tr>
+            <td data-label="Key"><code>LogDirectory</code></td>
+            <td data-label="Default"><code>logs</code></td>
+            <td data-label="Meaning">Folder for daily logs. Relative paths are resolved from the Guard folder.</td>
+          </tr>
+          <tr>
+            <td data-label="Key"><code>StateFile</code></td>
+            <td data-label="Default"><code>state\blocks.json</code></td>
+            <td data-label="Meaning">File that remembers active blocks and the last ntfy summary time, so expiry and alert spacing survive a restart.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Allowlist</h2>
+      <p>Each entry is a single IP address or a CIDR range:</p>
+<pre><code>"Allowlist": [
+  "203.0.113.10",
+  "198.51.100.0/24"
+]</code></pre>
+      <p>Private, loopback, link-local, and CGNAT/Tailscale addresses are already protected. You do not need to list them. Do list any public address that many callers share.</p>
+      <div class="note">
+        <p><strong>Web terminals.</strong> Browser callers often arrive through one proxy. If Guard blocks that proxy, every web login fails. Add the proxy address or range to the allowlist.</p>
+      </div>
+
+      <h2>ntfy alerts</h2>
+      <p>Set <code>Ntfy.Enabled</code> to <code>true</code>, then put your server URL and topic in the config. Guard sends at most one summary per hour, at low priority. The summary lists the addresses blocked since the last notice. Dry-run mode does not send alerts.</p>
+      <p>Keep the topic name private. Anyone who knows a public ntfy topic can read it.</p>
+
+      <h2>Webhook</h2>
+      <p>Set <code>Webhook.Enabled</code> to <code>true</code> and put the destination URL in <code>Webhook.Url</code>. On each real block, Guard POSTs a small JSON body:</p>
+<pre><code>{
+  "event": "block",
+  "ip": "203.0.113.10",
+  "reason": "rate",
+  "expiresAt": "2026-12-29T12:00:00Z",
+  "dryRun": false
+}</code></pre>
+      <p>If the webhook fails, Guard writes the error to the action log and keeps watching.</p>
+
+      <h2>Logs</h2>
+      <p>Guard writes two files per UTC day:</p>
+      <ul>
+        <li><code>logs\connections-YYYY-MM-DD.log</code> — new connections seen on watched ports</li>
+        <li><code>logs\actions-YYYY-MM-DD.log</code> — starts, stops, blocks, expiries, unblocks, and alert errors</li>
+      </ul>
+    </main>
+
+    <footer>
+      <p class="footer-credit">Craig Kohler, sysop of The Windows Source BBS</p>
+      <p><a href="https://windowssourcebbs.com">https://windowssourcebbs.com</a></p>
+      <p>BBS Guard 1.0.0 · MIT License</p>
+    </footer>
+  </div>
+</body>
+</html>

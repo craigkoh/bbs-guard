@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Usage and commands — BBS Guard</title>
+  <meta name="description" content="How to run BBS Guard, list blocks, unblock an address, and use dry-run or self-test.">
+  <link rel="stylesheet" href="css/bbs.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="ansi-bar">THE WINDOWS SOURCE BBS &nbsp;·&nbsp; SYSOP TOOLS</div>
+  <div class="wrap">
+    <header class="masthead">
+      <p class="logo">BBS <span>GUARD</span></p>
+      <p class="tagline">A connection-flood blocker for Windows-hosted telnet boards.</p>
+      <nav class="menu" aria-label="Main">
+        <h2>Main menu</h2>
+        <ol>
+          <li><a href="index.html"><span class="num">[1]</span> Home</a></li>
+          <li><a href="install.html"><span class="num">[2]</span> Install</a></li>
+          <li><a href="configuration.html"><span class="num">[3]</span> Configuration</a></li>
+          <li><a href="usage.html" aria-current="page"><span class="num">[4]</span> Usage</a></li>
+          <li><a href="faq.html"><span class="num">[5]</span> FAQ</a></li>
+          <li><a href="history.html"><span class="num">[6]</span> History</a></li>
+        </ol>
+      </nav>
+    </header>
+
+    <main id="content">
+      <h1>Usage and commands</h1>
+      <p>Run these from the Guard folder, for example <code>C:\BBSGuard</code>. Commands that change the firewall or the scheduled task need an elevated prompt.</p>
+
+      <h2>Start watching</h2>
+      <p>After install, the usual way to run Guard is the scheduled task. To start a foreground copy instead:</p>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\BBSGuard.ps1</code></pre>
+      <p>Only one monitor copy runs at a time. A second copy exits and says Guard is already running.</p>
+
+      <h2>Self-test</h2>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\BBSGuard.ps1 -SelfTest</code></pre>
+      <p><code>-SelfTest</code> checks CIDR matching, protected ranges, rate and concurrency limits, and expiry parsing. It touches nothing: no logs, no state file, no firewall, and no network.</p>
+
+      <h2>Dry run</h2>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\BBSGuard.ps1 -DryRun</code></pre>
+      <p>Dry run writes the daily logs and records would-be blocks in the action log. It does not add firewall rules, send ntfy alerts, or call the webhook. You can also set <code>"DryRun": true</code> in the config.</p>
+
+      <h2>One poll</h2>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\BBSGuard.ps1 -Once</code></pre>
+      <p><code>-Once</code> checks the ports a single time, applies any needed action, and exits. The first poll only records the connections that are already open. Rate counting starts after that, so a one-shot run is more useful for expiry and concurrency than for a slow flood.</p>
+
+      <h2>List blocks</h2>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\Get-BBSGuardBlocks.ps1</code></pre>
+      <p>This prints each blocked address, when it was blocked, when it expires, and whether the reason was rate or concurrency. You can also run <code>BBSGuard.ps1 -List</code>.</p>
+
+      <h2>Unblock one address</h2>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\Unblock-BBSGuard.ps1 203.0.113.10</code></pre>
+      <p>Use this when Guard blocked a real caller, or when you added an address to the allowlist after it was already blocked. Allowlisting does not lift an existing rule by itself.</p>
+
+      <h2>Unblock every address</h2>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\Unblock-AllBBSGuard.ps1</code></pre>
+      <p>This removes every rule in the Guard group and clears the state file. Guard will keep watching and can block again if a flood continues.</p>
+
+      <h2>Main script switches</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Switch</th>
+            <th>What it does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="Switch"><code>-ConfigPath</code></td>
+            <td data-label="What it does">Read a config file other than <code>config.json</code>.</td>
+          </tr>
+          <tr>
+            <td data-label="Switch"><code>-DryRun</code></td>
+            <td data-label="What it does">Log only. Do not change the firewall or send alerts.</td>
+          </tr>
+          <tr>
+            <td data-label="Switch"><code>-SelfTest</code></td>
+            <td data-label="What it does">Run built-in checks and exit. Touches nothing.</td>
+          </tr>
+          <tr>
+            <td data-label="Switch"><code>-List</code></td>
+            <td data-label="What it does">Print current blocks and exit.</td>
+          </tr>
+          <tr>
+            <td data-label="Switch"><code>-Unblock</code></td>
+            <td data-label="What it does">Remove the block for one IP address and exit.</td>
+          </tr>
+          <tr>
+            <td data-label="Switch"><code>-UnblockAll</code></td>
+            <td data-label="What it does">Remove every Guard block and exit.</td>
+          </tr>
+          <tr>
+            <td data-label="Switch"><code>-Once</code></td>
+            <td data-label="What it does">Poll once, then exit.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Reading the logs</h2>
+      <p>A block line in the action log looks like this:</p>
+<pre><code>2026-12-28T12:04:11Z block ip=203.0.113.10 reason=rate expires=2026-12-29T12:04:11Z</code></pre>
+      <p>A dry-run line uses <code>dry-run-block</code> instead of <code>block</code>. Connection lines record the remote address, the local port, the remote port, and the TCP state.</p>
+
+      <h2>What a caller sees</h2>
+      <p>After Guard blocks an address, new connection attempts from that address fail. A session that was already open stays up until the caller or the BBS hangs up.</p>
+    </main>
+
+    <footer>
+      <p class="footer-credit">Craig Kohler, sysop of The Windows Source BBS</p>
+      <p><a href="https://windowssourcebbs.com">https://windowssourcebbs.com</a></p>
+      <p>BBS Guard 1.0.0 · MIT License</p>
+    </footer>
+  </div>
+</body>
+</html>

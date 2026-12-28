@@ -1,0 +1,374 @@
+/* BBS Guard documentation. Plain CSS, no build step. */
+
+:root {
+  --bg: #000000;
+  --bg-panel: #0000aa;
+  --bg-bar: #00aaaa;
+  --text: #e8e8e8;
+  --text-dim: #c0c0c0;
+  --yellow: #ffff55;
+  --cyan: #55ffff;
+  --green: #55ff55;
+  --white: #ffffff;
+  --magenta: #ff55ff;
+  --red: #ff5555;
+  --link: #55ffff;
+  --link-hover: #ffff55;
+  --focus: #ffff55;
+  --border: #55ffff;
+  --code-bg: #000055;
+  --max: 52rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Courier New", Courier, "Lucida Console", Monaco, monospace;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  background: var(--bg);
+  color: var(--text);
+}
+
+a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+a:hover,
+a:focus {
+  color: var(--link-hover);
+}
+
+a:focus,
+button:focus,
+.skip-link:focus {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -3rem;
+  z-index: 10;
+  padding: 0.4rem 0.7rem;
+  background: var(--yellow);
+  color: #000000;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+.ansi-bar {
+  background: var(--bg-bar);
+  color: #000000;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  padding: 0.35rem 0.75rem;
+  text-align: center;
+}
+
+.wrap {
+  width: min(100% - 1.5rem, var(--max));
+  margin: 0 auto;
+}
+
+.masthead {
+  padding: 1.1rem 0 0.4rem;
+}
+
+.logo {
+  margin: 0;
+  color: var(--yellow);
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  line-height: 1.2;
+  text-shadow: 0 0 0 var(--yellow);
+}
+
+.logo span {
+  color: var(--cyan);
+}
+
+.tagline {
+  margin: 0.4rem 0 0;
+  color: var(--green);
+}
+
+.menu {
+  margin: 1rem 0 0;
+  padding: 0.7rem 0.8rem;
+  border: 2px solid var(--border);
+  background: #000033;
+}
+
+.menu h2 {
+  margin: 0 0 0.45rem;
+  color: var(--yellow);
+  font-size: 1rem;
+}
+
+.menu ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu a {
+  display: inline-block;
+  padding: 0.2rem 0;
+  color: var(--cyan);
+  text-decoration: none;
+}
+
+.menu a:hover,
+.menu a:focus {
+  color: var(--yellow);
+  text-decoration: underline;
+}
+
+.menu a[aria-current="page"] {
+  color: var(--yellow);
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.menu .num {
+  color: var(--white);
+}
+
+main {
+  padding: 1.2rem 0 2rem;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  color: var(--yellow);
+}
+
+h1 {
+  margin: 0 0 0.8rem;
+  font-size: clamp(1.3rem, 3.5vw, 1.7rem);
+}
+
+h2 {
+  margin: 1.6rem 0 0.6rem;
+  font-size: 1.2rem;
+  color: var(--cyan);
+}
+
+h3 {
+  margin: 1.2rem 0 0.4rem;
+  font-size: 1.05rem;
+  color: var(--green);
+}
+
+p,
+ul,
+ol,
+dl,
+table,
+pre {
+  margin: 0 0 0.9rem;
+}
+
+ul,
+ol {
+  padding-left: 1.3rem;
+}
+
+li + li {
+  margin-top: 0.3rem;
+}
+
+.panel {
+  margin: 1rem 0;
+  padding: 0.8rem 0.9rem;
+  border: 2px solid #5555ff;
+  background: #000044;
+}
+
+.panel strong,
+.note strong {
+  color: var(--yellow);
+}
+
+.note {
+  margin: 1rem 0;
+  padding: 0.75rem 0.85rem;
+  border-left: 4px solid var(--yellow);
+  background: #1a1a00;
+  color: var(--text);
+}
+
+code,
+kbd {
+  font-family: inherit;
+  color: var(--green);
+}
+
+pre {
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 0.75rem 0.85rem;
+  background: var(--code-bg);
+  border: 1px solid #5555ff;
+  color: var(--white);
+  line-height: 1.45;
+  white-space: pre;
+}
+
+pre code {
+  color: inherit;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  display: block;
+  overflow-x: auto;
+}
+
+th,
+td {
+  border: 1px solid #55ffff;
+  padding: 0.4rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: #0000aa;
+  color: var(--yellow);
+}
+
+td code {
+  white-space: nowrap;
+}
+
+dt {
+  color: var(--cyan);
+  font-weight: bold;
+  margin-top: 0.7rem;
+}
+
+dd {
+  margin: 0.2rem 0 0 0;
+}
+
+.history-date {
+  color: var(--magenta);
+  font-weight: bold;
+}
+
+footer {
+  border-top: 2px solid var(--border);
+  padding: 1rem 0 1.4rem;
+  color: var(--text-dim);
+}
+
+footer p {
+  margin: 0 0 0.4rem;
+}
+
+.footer-credit {
+  color: var(--white);
+}
+
+@media (max-width: 640px) {
+  .menu ol {
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .menu a {
+    display: block;
+    min-height: 44px;
+    line-height: 44px;
+    padding: 0;
+  }
+
+  table,
+  thead,
+  tbody,
+  th,
+  td,
+  tr {
+    display: block;
+    width: 100%;
+  }
+
+  thead {
+    position: absolute;
+    left: -9999px;
+  }
+
+  tr {
+    margin: 0 0 0.85rem;
+    border: 1px solid var(--border);
+    background: #000022;
+  }
+
+  td {
+    border: none;
+    border-bottom: 1px solid #224466;
+  }
+
+  td:last-child {
+    border-bottom: none;
+  }
+
+  td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--yellow);
+    font-weight: bold;
+    margin-bottom: 0.15rem;
+  }
+
+  td code {
+    white-space: normal;
+    word-break: break-word;
+  }
+}
+
+@media (max-width: 390px) {
+  body {
+    font-size: 1rem;
+  }
+
+  .wrap {
+    width: min(100% - 1rem, var(--max));
+  }
+
+  pre {
+    font-size: 0.92rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto;
+  }
+}

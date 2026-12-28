@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FAQ and troubleshooting — BBS Guard</title>
+  <meta name="description" content="Troubleshooting BBS Guard: allowlists, web proxies, local PETSCII front ends, dry run, and blocks that do not expire.">
+  <link rel="stylesheet" href="css/bbs.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="ansi-bar">THE WINDOWS SOURCE BBS &nbsp;·&nbsp; SYSOP TOOLS</div>
+  <div class="wrap">
+    <header class="masthead">
+      <p class="logo">BBS <span>GUARD</span></p>
+      <p class="tagline">A connection-flood blocker for Windows-hosted telnet boards.</p>
+      <nav class="menu" aria-label="Main">
+        <h2>Main menu</h2>
+        <ol>
+          <li><a href="index.html"><span class="num">[1]</span> Home</a></li>
+          <li><a href="install.html"><span class="num">[2]</span> Install</a></li>
+          <li><a href="configuration.html"><span class="num">[3]</span> Configuration</a></li>
+          <li><a href="usage.html"><span class="num">[4]</span> Usage</a></li>
+          <li><a href="faq.html" aria-current="page"><span class="num">[5]</span> FAQ</a></li>
+          <li><a href="history.html"><span class="num">[6]</span> History</a></li>
+        </ol>
+      </nav>
+    </header>
+
+    <main id="content">
+      <h1>FAQ and troubleshooting</h1>
+
+      <h2>Web logins suddenly fail</h2>
+      <p>If browser callers share one proxy, Guard may have blocked that proxy. Every web login then fails, even though ordinary telnet callers still get through. This happened on the original board on November 28, 2026, when the shared fTelnet proxy was blocked by accident.</p>
+      <ol>
+        <li>List current blocks and look for the proxy address.</li>
+        <li>Unblock that address.</li>
+        <li>Add the proxy, or its CIDR range, to <code>Allowlist</code>.</li>
+        <li>Restart Guard so it reloads the config.</li>
+      </ol>
+      <p>Allowlisting a shared web-terminal proxy is part of a normal install, not an optional extra.</p>
+
+      <h2>A PETSCII or other front end is on the same machine</h2>
+      <p>If a protocol-translation proxy connects to the BBS from localhost, Guard sees those BBS connections as local. It will never block them, and it cannot see the real caller on that hop. Watch the proxy's public port as well, by adding that port to <code>Ports</code>. When Guard blocks the real caller, the firewall rule covers every port, including the BBS port and the proxy port.</p>
+
+      <h2>A caller was blocked but is still online</h2>
+      <p>That is expected. A firewall block stops new connections. A call that is already connected finishes normally.</p>
+
+      <h2>Guard blocked someone on my LAN</h2>
+      <p>It should not. Private, loopback, link-local, and CGNAT/Tailscale addresses are never blocked. If a LAN caller still cannot connect, check Windows Firewall for a rule that Guard did not create, and confirm the caller is not arriving from a public address through NAT.</p>
+
+      <h2>The scheduled task is installed but nothing is blocked</h2>
+      <p>The installer leaves the task disabled. Enable it after you have checked the config:</p>
+<pre><code>Enable-ScheduledTask -TaskName 'BBS-Guard'
+Start-ScheduledTask -TaskName 'BBS-Guard'</code></pre>
+      <p>Also confirm that Guard is not in dry-run mode, and that the ports in <code>config.json</code> match the ports Windows is actually listening on.</p>
+
+      <h2>I cannot open the Guard folder</h2>
+      <p>The installer locks the folder so only Administrators and SYSTEM can read it. Open an elevated prompt, or run uninstall, which resets the ACL.</p>
+
+      <h2>A block did not expire after a reboot</h2>
+      <p>Guard stores expiry in the firewall rule description and in <code>state\blocks.json</code>. When it starts, it reads both, removes rules whose time has passed, and restores a rule that is still in date but missing from the firewall. If Guard is not running, expired rules stay in place until the next start. Enable the scheduled task so that happens after a reboot.</p>
+
+      <h2>I added an address to the allowlist, but it is still blocked</h2>
+      <p>The allowlist stops new blocks. It does not remove a rule that already exists. Unblock the address, then restart Guard if you also changed the config file.</p>
+
+      <h2>Self-test fails</h2>
+      <p>Run it from the Guard folder so the script can load <code>lib\BBSGuard.Logic.ps1</code>. The self-test does not need administrator rights. If a named check fails, the output includes a short reason.</p>
+
+      <h2>ntfy is quiet</h2>
+      <p>Alerts are off unless <code>Ntfy.Enabled</code> is true. Guard sends at most one summary per hour, and it sends nothing in dry-run mode. Check the action log for <code>ntfy-failed</code> if a send did not go through. Keep the topic name out of screenshots and public notes.</p>
+
+      <h2>Does Guard replace a BBS login ban?</h2>
+      <p>No. Guard works at the firewall, before a caller reaches the BBS software. It is meant for connection floods and scanners. Account bans, bad passwords, and abusive posts still belong in the board software.</p>
+
+      <h2>Can I run this on Linux?</h2>
+      <p>The monitor needs Windows, <code>Get-NetTCPConnection</code>, and Windows Firewall. <code>-SelfTest</code> and the Pester tests can run on other systems because they only exercise the matching and limit logic.</p>
+    </main>
+
+    <footer>
+      <p class="footer-credit">Craig Kohler, sysop of The Windows Source BBS</p>
+      <p><a href="https://windowssourcebbs.com">https://windowssourcebbs.com</a></p>
+      <p>BBS Guard 1.0.0 · MIT License</p>
+    </footer>
+  </div>
+</body>
+</html>

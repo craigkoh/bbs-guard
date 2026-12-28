@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install — BBS Guard</title>
+  <meta name="description" content="Install BBS Guard on a Windows BBS host, including the scheduled task and folder permissions.">
+  <link rel="stylesheet" href="css/bbs.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="ansi-bar">THE WINDOWS SOURCE BBS &nbsp;·&nbsp; SYSOP TOOLS</div>
+  <div class="wrap">
+    <header class="masthead">
+      <p class="logo">BBS <span>GUARD</span></p>
+      <p class="tagline">A connection-flood blocker for Windows-hosted telnet boards.</p>
+      <nav class="menu" aria-label="Main">
+        <h2>Main menu</h2>
+        <ol>
+          <li><a href="index.html"><span class="num">[1]</span> Home</a></li>
+          <li><a href="install.html" aria-current="page"><span class="num">[2]</span> Install</a></li>
+          <li><a href="configuration.html"><span class="num">[3]</span> Configuration</a></li>
+          <li><a href="usage.html"><span class="num">[4]</span> Usage</a></li>
+          <li><a href="faq.html"><span class="num">[5]</span> FAQ</a></li>
+          <li><a href="history.html"><span class="num">[6]</span> History</a></li>
+        </ol>
+      </nav>
+    </header>
+
+    <main id="content">
+      <h1>Install</h1>
+      <p>Install Guard on the same Windows machine that accepts the telnet connections. You need an administrator PowerShell prompt for the installer, the firewall rules, and the helper commands that change blocks.</p>
+
+      <h2>1. Copy the files</h2>
+      <p>Put the program folder somewhere stable, for example <code>C:\BBSGuard</code>. The folder should contain <code>BBSGuard.ps1</code>, <code>install.ps1</code>, <code>config.example.json</code>, and the <code>lib</code> folder.</p>
+
+      <h2>2. Make a config file</h2>
+      <p>Copy <code>config.example.json</code> to <code>config.json</code> and edit it. At a minimum, set the ports your callers use and add any shared proxy addresses to the allowlist. The installer will copy the example for you if <code>config.json</code> is missing, but you should still review it before Guard starts blocking.</p>
+<pre><code>cd C:\BBSGuard
+copy config.example.json config.json
+notepad config.json</code></pre>
+
+      <h2>3. Run the self-test</h2>
+      <p>The self-test checks the matching and limit logic. It does not write logs, touch the firewall, or send alerts.</p>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\BBSGuard.ps1 -SelfTest</code></pre>
+
+      <h2>4. Try a dry run</h2>
+      <p>A dry run watches the ports and writes the daily logs, but it does not add firewall rules or send alerts. Leave it running for a while and read <code>logs\actions-YYYY-MM-DD.log</code>.</p>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\BBSGuard.ps1 -DryRun</code></pre>
+      <p>Press Ctrl+C when you are done looking.</p>
+
+      <h2>5. Install the scheduled task</h2>
+      <p>From an elevated prompt:</p>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1</code></pre>
+      <p>The installer:</p>
+      <ul>
+        <li>Creates <code>config.json</code> from the example if you have not already done so</li>
+        <li>Creates the <code>logs</code> and <code>state</code> folders</li>
+        <li>Registers a scheduled task named <code>BBS-Guard</code> that runs as SYSTEM at startup</li>
+        <li>Leaves that task <strong>disabled</strong></li>
+        <li>Locks the folder ACL so only Administrators and SYSTEM can open it</li>
+      </ul>
+      <p>The task stays disabled so a fresh install cannot start blocking before you have checked the allowlist.</p>
+
+      <h2>6. Enable Guard</h2>
+      <p>When the config looks right:</p>
+<pre><code>Enable-ScheduledTask -TaskName 'BBS-Guard'
+Start-ScheduledTask -TaskName 'BBS-Guard'</code></pre>
+      <p>After a reboot, Windows will start Guard on its own, as long as the task is enabled.</p>
+
+      <h2>Uninstall</h2>
+      <p>From an elevated prompt in the same folder:</p>
+<pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1</code></pre>
+      <p>Uninstall removes the scheduled task and every firewall rule in the Guard group, then resets the folder ACL. Program files, logs, and <code>config.json</code> stay in place so you can inspect them or install again later.</p>
+
+      <h2>GitHub Pages</h2>
+      <p>These pages are static files in the <code>docs</code> folder. After the repository is published to GitHub, you can turn on GitHub Pages and point it at <code>/docs</code> on the main branch. Until then, open <code>docs\index.html</code> in a browser.</p>
+    </main>
+
+    <footer>
+      <p class="footer-credit">Craig Kohler, sysop of The Windows Source BBS</p>
+      <p><a href="https://windowssourcebbs.com">https://windowssourcebbs.com</a></p>
+      <p>BBS Guard 1.0.0 · MIT License</p>
+    </footer>
+  </div>
+</body>
+</html>

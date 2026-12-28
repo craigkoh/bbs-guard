@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BBS Guard — connection flood blocker for Windows BBSes</title>
+  <meta name="description" content="BBS Guard watches telnet ports on a Windows BBS host and blocks connection floods with Windows Firewall.">
+  <link rel="stylesheet" href="css/bbs.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="ansi-bar">THE WINDOWS SOURCE BBS &nbsp;·&nbsp; SYSOP TOOLS</div>
+  <div class="wrap">
+    <header class="masthead">
+      <p class="logo">BBS <span>GUARD</span></p>
+      <p class="tagline">A connection-flood blocker for Windows-hosted telnet boards.</p>
+      <nav class="menu" aria-label="Main">
+        <h2>Main menu</h2>
+        <ol>
+          <li><a href="index.html" aria-current="page"><span class="num">[1]</span> Home</a></li>
+          <li><a href="install.html"><span class="num">[2]</span> Install</a></li>
+          <li><a href="configuration.html"><span class="num">[3]</span> Configuration</a></li>
+          <li><a href="usage.html"><span class="num">[4]</span> Usage</a></li>
+          <li><a href="faq.html"><span class="num">[5]</span> FAQ</a></li>
+          <li><a href="history.html"><span class="num">[6]</span> History</a></li>
+        </ol>
+      </nav>
+    </header>
+
+    <main id="content">
+      <h1>Keep the board reachable</h1>
+      <p>BBS Guard is a small PowerShell program for a Windows machine that hosts a telnet BBS. It watches the ports your callers use. When one remote address hammers a port, Guard adds a Windows Firewall rule that blocks that address on every port. The block lifts itself later, usually after a day.</p>
+      <p>It uses Windows PowerShell 5.1 and the tools that already ship with Windows. There are no extra modules to install.</p>
+
+      <div class="panel">
+        <p><strong>Default limits.</strong> Guard blocks an address when it connects more than 5 times in 60 seconds, or when it has more than 2 connections open at once. You can change both numbers in the config file.</p>
+      </div>
+
+      <h2>What Guard watches</h2>
+      <p>About once a second, Guard asks Windows for the current TCP connections on each port in your list. A new connection from a public address is counted. Guard then checks two things:</p>
+      <ul>
+        <li><strong>Rate.</strong> How many new connections that address opened in the last window.</li>
+        <li><strong>Concurrency.</strong> How many of that address's connections are open right now.</li>
+      </ul>
+      <p>If either count is over the limit, Guard writes an inbound firewall rule in its own group, named <code>BBS-Guard</code> unless you change it. The rule covers all ports, because a flood on the BBS port is rarely the only traffic you want to stop from that address.</p>
+
+      <h2>What Guard never blocks</h2>
+      <p>Some addresses are left alone even if they look busy:</p>
+      <ul>
+        <li>Private LAN addresses such as <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, and <code>192.168.0.0/16</code></li>
+        <li>Loopback, including <code>127.0.0.1</code></li>
+        <li>Link-local addresses such as <code>169.254.0.0/16</code></li>
+        <li>CGNAT and Tailscale space, <code>100.64.0.0/10</code></li>
+        <li>Anything on your allowlist, including CIDR ranges</li>
+      </ul>
+
+      <h2>Three lessons from the board</h2>
+      <div class="note">
+        <p><strong>Allowlist a shared web-terminal proxy.</strong> If callers reach the board through a browser gateway such as fTelnet, every one of those callers shares the proxy's address. Blocking that address locks out every web login. That happened on the original board on November 28, 2026. Put the proxy on the allowlist before you enable Guard.</p>
+      </div>
+      <div class="note">
+        <p><strong>Watch the public port of a local proxy.</strong> A protocol-translation proxy, such as a Commodore PETSCII front end, may connect to the BBS from localhost. Guard never blocks localhost, and it cannot see the real caller on that hop. Add the proxy's public port to the watch list. A firewall block still applies to every port.</p>
+      </div>
+      <div class="note">
+        <p><strong>A block stops new connections.</strong> A caller who is already connected finishes that session normally. Guard does not hang up a live call.</p>
+      </div>
+
+      <h2>Where to go next</h2>
+      <ul>
+        <li><a href="install.html">Install</a> Guard on the BBS host</li>
+        <li>Read the <a href="configuration.html">configuration reference</a></li>
+        <li>Learn the <a href="usage.html">commands</a> for listing and lifting blocks</li>
+        <li>Check the <a href="faq.html">FAQ</a> if something looks wrong</li>
+        <li>Read the <a href="history.html">history</a> of how the tool started</li>
+      </ul>
+    </main>
+
+    <footer>
+      <p class="footer-credit">Craig Kohler, sysop of The Windows Source BBS</p>
+      <p><a href="https://windowssourcebbs.com">https://windowssourcebbs.com</a></p>
+      <p>BBS Guard 1.0.0 · MIT License</p>
+    </footer>
+  </div>
+</body>
+</html>

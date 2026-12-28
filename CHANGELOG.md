@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to BBS Guard are recorded here.
+
+## [1.0.0] - 2026-12-28
+
+First public release of BBS Guard as a general tool for sysops.
+
+- Watch a list of local TCP ports about once a second.
+- Block a remote address in Windows Firewall when it connects more than 5 times in 60 seconds, or holds more than 2 connections open at once.
+- Expire blocks after 24 hours, including across restarts.
+- Never block private, loopback, link-local, or CGNAT/Tailscale addresses.
+- Allowlist individual addresses or CIDR ranges.
+- Dry-run mode and a `-SelfTest` switch that changes nothing.
+- Daily connection and action logs, optional ntfy summaries, and an optional webhook.
+- Install and uninstall scripts, plus helpers to list and remove blocks.
+- Documentation site covering install, configuration, usage, troubleshooting, and the history of the tool.
