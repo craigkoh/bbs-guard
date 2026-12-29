@@ -2,6 +2,10 @@
 
 All notable changes to BBS Guard are recorded here.
 
+## [1.0.1] - 2026-12-28
+
+The concurrency limit now counts only connections that are fully open or still completing the handshake (`Established` and `SynReceived`). Connections that are already closing no longer count. Version 1.0.0 treated those closing connections as open, so an address with two live sessions and one hanging-up session could be blocked even though the original Guard would have left it alone.
+
 ## [1.0.0] - 2026-12-28
 
 First public release of BBS Guard as a general tool for sysops.

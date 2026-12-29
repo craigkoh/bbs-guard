@@ -1,4 +1,4 @@
-# BBS Guard pure logic. Safe to dot-source on any platform.
+# BBS Guard 1.0.1 pure logic. Safe to dot-source on any platform.
 # Compatible with Windows PowerShell 5.1. No Windows-only cmdlets.
 
 Set-StrictMode -Version 2.0
@@ -227,14 +227,12 @@ function Test-BbsGuardIsOpenState {
         [string]$State
     )
 
+    # Match the original production Guard: only fully open or handshake
+    # connections count toward the concurrency limit. Closing states
+    # (CloseWait, FinWait1, FinWait2, LastAck, Closing) do not.
     $open = @(
         'Established',
-        'SynReceived',
-        'CloseWait',
-        'FinWait1',
-        'FinWait2',
-        'LastAck',
-        'Closing'
+        'SynReceived'
     )
 
     foreach ($name in $open) {
@@ -628,6 +626,13 @@ function Invoke-BbsGuardSelfTestChecks {
     Add-Check 'Allowlist CIDR' (Test-BbsGuardIsAllowlisted -IpAddress '203.0.113.40' -Allowlist @('203.0.113.0/24')) 'allowlist CIDR should match'
     Add-Check 'Rate threshold is more-than' ((-not (Test-BbsGuardRateExceeded -Count 5 -MaxConnectionsInWindow 5)) -and (Test-BbsGuardRateExceeded -Count 6 -MaxConnectionsInWindow 5)) 'block when count is greater than 5'
     Add-Check 'Concurrency threshold is more-than' ((-not (Test-BbsGuardConcurrencyExceeded -OpenCount 2 -MaxConcurrentConnections 2)) -and (Test-BbsGuardConcurrencyExceeded -OpenCount 3 -MaxConcurrentConnections 2)) 'block when open count is greater than 2'
+    Add-Check 'Established counts as open' (Test-BbsGuardIsOpenState -State 'Established') 'Established must count toward the concurrency limit'
+    Add-Check 'SynReceived counts as open' (Test-BbsGuardIsOpenState -State 'SynReceived') 'SynReceived must count toward the concurrency limit'
+    Add-Check 'CloseWait is not counted as open' (-not (Test-BbsGuardIsOpenState -State 'CloseWait')) 'CloseWait must not count toward the concurrency limit'
+    Add-Check 'FinWait1 is not counted as open' (-not (Test-BbsGuardIsOpenState -State 'FinWait1')) 'FinWait1 must not count toward the concurrency limit'
+    Add-Check 'FinWait2 is not counted as open' (-not (Test-BbsGuardIsOpenState -State 'FinWait2')) 'FinWait2 must not count toward the concurrency limit'
+    Add-Check 'LastAck is not counted as open' (-not (Test-BbsGuardIsOpenState -State 'LastAck')) 'LastAck must not count toward the concurrency limit'
+    Add-Check 'Closing is not counted as open' (-not (Test-BbsGuardIsOpenState -State 'Closing')) 'Closing must not count toward the concurrency limit'
 
     $now = [datetime]::UtcNow
     Add-Check 'Future block is active' (-not (Test-BbsGuardBlockExpired -ExpiresAt $now.AddHours(1) -Now $now)) 'a block that expires later is still active'

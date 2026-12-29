@@ -158,9 +158,17 @@ Describe 'Concurrency' {
         Test-BbsGuardConcurrencyExceeded -OpenCount 3 -MaxConcurrentConnections 2 | Should -Be $true
     }
 
-    It 'treats established and close-wait as open' {
+    It 'treats established and syn-received as open' {
         Test-BbsGuardIsOpenState -State 'Established' | Should -Be $true
-        Test-BbsGuardIsOpenState -State 'CloseWait' | Should -Be $true
+        Test-BbsGuardIsOpenState -State 'SynReceived' | Should -Be $true
+    }
+
+    It 'does not count closing states toward the concurrency limit' {
+        Test-BbsGuardIsOpenState -State 'CloseWait' | Should -Be $false
+        Test-BbsGuardIsOpenState -State 'FinWait1' | Should -Be $false
+        Test-BbsGuardIsOpenState -State 'FinWait2' | Should -Be $false
+        Test-BbsGuardIsOpenState -State 'LastAck' | Should -Be $false
+        Test-BbsGuardIsOpenState -State 'Closing' | Should -Be $false
     }
 
     It 'does not treat listen or time-wait as open' {
