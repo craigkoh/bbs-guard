@@ -1,4 +1,4 @@
-# BBS Guard 1.0.1 pure logic. Safe to dot-source on any platform.
+# BBS Guard 1.0.2 pure logic. Safe to dot-source on any platform.
 # Compatible with Windows PowerShell 5.1. No Windows-only cmdlets.
 
 Set-StrictMode -Version 2.0
@@ -395,6 +395,119 @@ function ConvertFrom-BbsGuardUtcStamp {
     return [datetime]::Parse($Stamp, [System.Globalization.CultureInfo]::InvariantCulture, $styles)
 }
 
+function Test-BbsGuardFirewallCharSafe {
+    param(
+        [Parameter(Mandatory = $true)]
+        [char]$Char
+    )
+
+    $code = [int][char]$Char
+    if ($code -ge 48 -and $code -le 57) { return $true }
+    if ($code -ge 65 -and $code -le 90) { return $true }
+    if ($code -ge 97 -and $code -le 122) { return $true }
+
+    switch ($Char) {
+        ' ' { return $true }
+        '.' { return $true }
+        ':' { return $true }
+        '-' { return $true }
+        '=' { return $true }
+        '_' { return $true }
+        '/' { return $true }
+    }
+
+    return $false
+}
+
+function ConvertTo-BbsGuardSafeFirewallText {
+    param(
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyString()]
+        [AllowNull()]
+        [string]$Text,
+
+        [Parameter(Mandatory = $false)]
+        [int]$MaxLength = 0
+    )
+
+    if ($null -eq $Text) {
+        return ''
+    }
+
+    $builder = New-Object System.Text.StringBuilder
+    foreach ($ch in $Text.ToCharArray()) {
+        if (Test-BbsGuardFirewallCharSafe -Char $ch) {
+            [void]$builder.Append($ch)
+        }
+        else {
+            [void]$builder.Append('-')
+        }
+    }
+
+    $safe = $builder.ToString()
+    if ($MaxLength -gt 0 -and $safe.Length -gt $MaxLength) {
+        $safe = $safe.Substring(0, $MaxLength)
+    }
+
+    return $safe
+}
+
+function Test-BbsGuardFirewallTextSafe {
+    param(
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyString()]
+        [AllowNull()]
+        [string]$Text,
+
+        [Parameter(Mandatory = $false)]
+        [int]$MaxLength = 0
+    )
+
+    if ([string]::IsNullOrEmpty($Text)) {
+        return $false
+    }
+
+    if ($MaxLength -gt 0 -and $Text.Length -gt $MaxLength) {
+        return $false
+    }
+
+    foreach ($ch in $Text.ToCharArray()) {
+        if (-not (Test-BbsGuardFirewallCharSafe -Char $ch)) {
+            return $false
+        }
+    }
+
+    return $true
+}
+
+function Test-BbsGuardRuleDescriptionValid {
+    param(
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyString()]
+        [AllowNull()]
+        [string]$Description
+    )
+
+    return (Test-BbsGuardFirewallTextSafe -Text $Description -MaxLength 255)
+}
+
+function ConvertTo-BbsGuardSafeRuleGroup {
+    param(
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyString()]
+        [AllowNull()]
+        [string]$RuleGroup
+    )
+
+    $safe = ConvertTo-BbsGuardSafeFirewallText -Text $RuleGroup
+    $safe = $safe.Trim()
+    if ([string]::IsNullOrWhiteSpace($safe)) {
+        return 'BBS-Guard'
+    }
+
+    return $safe
+}
+
 function Get-BbsGuardRuleName {
     param(
         [Parameter(Mandatory = $true)]
@@ -409,8 +522,34 @@ function Get-BbsGuardRuleName {
         $normalized = $IpAddress
     }
 
+    $group = ConvertTo-BbsGuardSafeRuleGroup -RuleGroup $RuleGroup
     $safe = $normalized.Replace(':', '-').Replace('.', '-').Replace('%', '-')
-    return ('{0}-{1}' -f $RuleGroup, $safe)
+    $safe = ConvertTo-BbsGuardSafeFirewallText -Text $safe
+    $name = ConvertTo-BbsGuardSafeFirewallText -Text ('{0}-{1}' -f $group, $safe)
+    if ([string]::IsNullOrWhiteSpace($name)) {
+        $name = 'BBS-Guard-unknown'
+    }
+
+    return $name
+}
+
+function Get-BbsGuardRuleDisplayName {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$IpAddress
+    )
+
+    $ip = ConvertTo-BbsGuardNormalizedIp -IpAddress $IpAddress
+    if ($null -eq $ip) {
+        $ip = $IpAddress
+    }
+
+    $display = ConvertTo-BbsGuardSafeFirewallText -Text ('BBS Guard block {0}' -f $ip)
+    if ([string]::IsNullOrWhiteSpace($display)) {
+        $display = 'BBS Guard block'
+    }
+
+    return $display
 }
 
 function ConvertTo-BbsGuardRuleDescription {
@@ -433,11 +572,28 @@ function ConvertTo-BbsGuardRuleDescription {
         $ip = $IpAddress
     }
 
-    return ('BBS-Guard|ip={0}|blocked={1}|expires={2}|reason={3}' -f `
+    $ip = ConvertTo-BbsGuardSafeFirewallText -Text $ip
+    $reason = ConvertTo-BbsGuardSafeFirewallText -Text $Reason
+    if ([string]::IsNullOrWhiteSpace($reason)) {
+        $reason = 'unknown'
+    }
+
+    $prefix = 'BBS-Guard ip={0} blocked={1} expires={2} reason=' -f `
         $ip, `
         (ConvertTo-BbsGuardUtcStamp -When $BlockedAt), `
-        (ConvertTo-BbsGuardUtcStamp -When $ExpiresAt), `
-        $Reason)
+        (ConvertTo-BbsGuardUtcStamp -When $ExpiresAt)
+
+    $maxReason = 255 - $prefix.Length
+    if ($maxReason -lt 1) {
+        $clipped = ConvertTo-BbsGuardSafeFirewallText -Text $prefix -MaxLength 255
+        return $clipped
+    }
+
+    if ($reason.Length -gt $maxReason) {
+        $reason = $reason.Substring(0, $maxReason)
+    }
+
+    return ($prefix + $reason)
 }
 
 function ConvertFrom-BbsGuardRuleDescription {
@@ -451,7 +607,9 @@ function ConvertFrom-BbsGuardRuleDescription {
         return $null
     }
 
-    if (-not $Description.StartsWith('BBS-Guard|')) {
+    $isOld = $Description.StartsWith('BBS-Guard|')
+    $isNew = $Description.StartsWith('BBS-Guard ')
+    if (-not $isOld -and -not $isNew) {
         return $null
     }
 
@@ -462,20 +620,41 @@ function ConvertFrom-BbsGuardRuleDescription {
         Reason    = $null
     }
 
-    $parts = $Description.Split('|')
-    foreach ($part in $parts) {
-        $eq = $part.IndexOf('=')
-        if ($eq -lt 1) {
-            continue
+    try {
+        if ($isOld) {
+            $parts = $Description.Split('|')
+            foreach ($part in $parts) {
+                $eq = $part.IndexOf('=')
+                if ($eq -lt 1) {
+                    continue
+                }
+                $key = $part.Substring(0, $eq)
+                $value = $part.Substring($eq + 1)
+                switch ($key) {
+                    'ip' { $result.Ip = $value }
+                    'blocked' { $result.BlockedAt = ConvertFrom-BbsGuardUtcStamp -Stamp $value }
+                    'expires' { $result.ExpiresAt = ConvertFrom-BbsGuardUtcStamp -Stamp $value }
+                    'reason' { $result.Reason = $value }
+                }
+            }
         }
-        $key = $part.Substring(0, $eq)
-        $value = $part.Substring($eq + 1)
-        switch ($key) {
-            'ip' { $result.Ip = $value }
-            'blocked' { $result.BlockedAt = ConvertFrom-BbsGuardUtcStamp -Stamp $value }
-            'expires' { $result.ExpiresAt = ConvertFrom-BbsGuardUtcStamp -Stamp $value }
-            'reason' { $result.Reason = $value }
+        else {
+            if ($Description -match '(?:^| )ip=([^ ]+)') {
+                $result.Ip = $Matches[1]
+            }
+            if ($Description -match '(?:^| )blocked=([^ ]+)') {
+                $result.BlockedAt = ConvertFrom-BbsGuardUtcStamp -Stamp $Matches[1]
+            }
+            if ($Description -match '(?:^| )expires=([^ ]+)') {
+                $result.ExpiresAt = ConvertFrom-BbsGuardUtcStamp -Stamp $Matches[1]
+            }
+            if ($Description -match '(?:^| )reason=(.*)$') {
+                $result.Reason = $Matches[1]
+            }
         }
+    }
+    catch {
+        return $null
     }
 
     if ($null -eq $result.Ip -or $null -eq $result.ExpiresAt) {
@@ -600,6 +779,8 @@ function Merge-BbsGuardConfig {
         $config.PollIntervalSeconds = 1
     }
 
+    $config.RuleGroup = ConvertTo-BbsGuardSafeRuleGroup -RuleGroup ([string]$config.RuleGroup)
+
     return $config
 }
 
@@ -648,6 +829,32 @@ function Invoke-BbsGuardSelfTestChecks {
     $desc = ConvertTo-BbsGuardRuleDescription -IpAddress '203.0.113.10' -BlockedAt $now -ExpiresAt $now.AddHours(24) -Reason 'rate'
     $parsed = ConvertFrom-BbsGuardRuleDescription -Description $desc
     Add-Check 'Rule description round-trip' ($null -ne $parsed -and $parsed.Ip -eq '203.0.113.10' -and $parsed.Reason -eq 'rate') 'expiry must survive in the firewall rule description'
+    Add-Check 'Rule description uses safe characters' (Test-BbsGuardRuleDescriptionValid -Description $desc) 'generated descriptions must use only Windows-safe characters and stay within 255 characters'
+    Add-Check 'Rule description uses the space-separated format' ($desc.StartsWith('BBS-Guard ip=') -and ($desc.IndexOf('|') -lt 0)) 'new descriptions must not use the pipe separator Windows rejects'
+
+    $oddReason = 'rate|flood; too many!!'
+    $oddDesc = ConvertTo-BbsGuardRuleDescription -IpAddress '203.0.113.10' -BlockedAt $now -ExpiresAt $now.AddHours(24) -Reason $oddReason
+    $oddParsed = ConvertFrom-BbsGuardRuleDescription -Description $oddDesc
+    Add-Check 'Odd reason characters are sanitized' ((Test-BbsGuardRuleDescriptionValid -Description $oddDesc) -and ($null -ne $oddParsed) -and ($oddParsed.Reason -eq 'rate-flood- too many--')) 'reason text must be rewritten to the safe character set'
+
+    $longReason = ('x' * 400)
+    $longDesc = ConvertTo-BbsGuardRuleDescription -IpAddress '203.0.113.10' -BlockedAt $now -ExpiresAt $now.AddHours(24) -Reason $longReason
+    Add-Check 'Rule description is capped at 255 characters' ((Test-BbsGuardRuleDescriptionValid -Description $longDesc) -and ($longDesc.Length -le 255)) 'Windows rejects descriptions that are too long'
+
+    $oldDesc = 'BBS-Guard|ip=203.0.113.10|blocked=2026-12-28T08:00:00Z|expires=2026-12-29T08:00:00Z|reason=rate'
+    $oldParsed = ConvertFrom-BbsGuardRuleDescription -Description $oldDesc
+    Add-Check 'Old pipe description still parses' ($null -ne $oldParsed -and $oldParsed.Ip -eq '203.0.113.10' -and $oldParsed.Reason -eq 'rate') 'restore must still read rules written by 1.0.0 or 1.0.1'
+
+    $ruleName = Get-BbsGuardRuleName -IpAddress '203.0.113.10' -RuleGroup 'BBS-Guard'
+    $display = Get-BbsGuardRuleDisplayName -IpAddress '203.0.113.10'
+    $group = ConvertTo-BbsGuardSafeRuleGroup -RuleGroup 'BBS-Guard'
+    Add-Check 'Rule name uses safe characters' (Test-BbsGuardFirewallTextSafe -Text $ruleName) 'firewall rule names must use only safe characters'
+    Add-Check 'Rule display name uses safe characters' (Test-BbsGuardFirewallTextSafe -Text $display) 'firewall display names must use only safe characters'
+    Add-Check 'Rule group uses safe characters' (Test-BbsGuardFirewallTextSafe -Text $group) 'the firewall rule group must use only safe characters'
+
+    $unsafeName = Get-BbsGuardRuleName -IpAddress '203.0.113.10' -RuleGroup 'BBS|Guard*'
+    $unsafeGroup = ConvertTo-BbsGuardSafeRuleGroup -RuleGroup 'BBS|Guard*'
+    Add-Check 'Unsafe rule group is rewritten' ((Test-BbsGuardFirewallTextSafe -Text $unsafeName) -and (Test-BbsGuardFirewallTextSafe -Text $unsafeGroup) -and ($unsafeGroup -eq 'BBS-Guard-')) 'group and name strings must drop characters Windows rejects'
 
     return $results
 }

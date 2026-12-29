@@ -208,6 +208,102 @@ Describe 'Expiry' {
     }
 }
 
+Describe 'Firewall rule description format' {
+    BeforeAll {
+        $script:blocked = [datetime]::Parse('2026-12-28T08:00:00Z').ToUniversalTime()
+        $script:expires = $blocked.AddHours(24)
+    }
+
+    It 'writes a space-separated description with only safe characters' {
+        $desc = ConvertTo-BbsGuardRuleDescription -IpAddress '203.0.113.10' -BlockedAt $blocked -ExpiresAt $expires -Reason 'rate'
+        $desc | Should -Be 'BBS-Guard ip=203.0.113.10 blocked=2026-12-28T08:00:00Z expires=2026-12-29T08:00:00Z reason=rate'
+        $desc.Contains('|') | Should -Be $false
+        Test-BbsGuardRuleDescriptionValid -Description $desc | Should -Be $true
+        $desc.Length | Should -BeLessOrEqual 255
+    }
+
+    It 'sanitizes odd characters in the reason' {
+        $desc = ConvertTo-BbsGuardRuleDescription -IpAddress '203.0.113.10' -BlockedAt $blocked -ExpiresAt $expires -Reason 'rate|flood; too many!!'
+        Test-BbsGuardRuleDescriptionValid -Description $desc | Should -Be $true
+        $parsed = ConvertFrom-BbsGuardRuleDescription -Description $desc
+        $parsed.Reason | Should -Be 'rate-flood- too many--'
+    }
+
+    It 'caps the description at 255 characters' {
+        $desc = ConvertTo-BbsGuardRuleDescription -IpAddress '203.0.113.10' -BlockedAt $blocked -ExpiresAt $expires -Reason ('n' * 400)
+        $desc.Length | Should -BeLessOrEqual 255
+        Test-BbsGuardRuleDescriptionValid -Description $desc | Should -Be $true
+        $parsed = ConvertFrom-BbsGuardRuleDescription -Description $desc
+        $parsed.Ip | Should -Be '203.0.113.10'
+    }
+
+    It 'round-trips the new space-separated format' {
+        $desc = ConvertTo-BbsGuardRuleDescription -IpAddress '203.0.113.10' -BlockedAt $blocked -ExpiresAt $expires -Reason 'concurrency'
+        $parsed = ConvertFrom-BbsGuardRuleDescription -Description $desc
+        $parsed.Ip | Should -Be '203.0.113.10'
+        $parsed.Reason | Should -Be 'concurrency'
+        (ConvertTo-BbsGuardUtcStamp -When $parsed.BlockedAt) | Should -Be '2026-12-28T08:00:00Z'
+        (ConvertTo-BbsGuardUtcStamp -When $parsed.ExpiresAt) | Should -Be '2026-12-29T08:00:00Z'
+    }
+
+    It 'still parses the old pipe-separated format' {
+        $old = 'BBS-Guard|ip=203.0.113.10|blocked=2026-12-28T08:00:00Z|expires=2026-12-29T08:00:00Z|reason=rate'
+        $parsed = ConvertFrom-BbsGuardRuleDescription -Description $old
+        $parsed.Ip | Should -Be '203.0.113.10'
+        $parsed.Reason | Should -Be 'rate'
+        (ConvertTo-BbsGuardUtcStamp -When $parsed.ExpiresAt) | Should -Be '2026-12-29T08:00:00Z'
+    }
+
+    It 'does not fail on a broken old or new description' {
+        ConvertFrom-BbsGuardRuleDescription -Description 'BBS-Guard|ip=203.0.113.10|expires=not-a-date' | Should -Be $null
+        ConvertFrom-BbsGuardRuleDescription -Description 'BBS-Guard ip=203.0.113.10 expires=not-a-date' | Should -Be $null
+        ConvertFrom-BbsGuardRuleDescription -Description 'BBS-Guard|' | Should -Be $null
+        ConvertFrom-BbsGuardRuleDescription -Description 'BBS-Guard ' | Should -Be $null
+    }
+
+    It 'rejects descriptions with unsafe characters or excess length' {
+        Test-BbsGuardRuleDescriptionValid -Description 'BBS-Guard|ip=203.0.113.10' | Should -Be $false
+        Test-BbsGuardRuleDescriptionValid -Description ('a' * 256) | Should -Be $false
+        Test-BbsGuardRuleDescriptionValid -Description 'BBS-Guard ip=203.0.113.10' | Should -Be $true
+    }
+}
+
+Describe 'Firewall rule names and group' {
+    It 'builds a safe rule name for IPv4 and IPv6' {
+        $v4 = Get-BbsGuardRuleName -IpAddress '203.0.113.10' -RuleGroup 'BBS-Guard'
+        $v6 = Get-BbsGuardRuleName -IpAddress '2001:db8::10' -RuleGroup 'BBS-Guard'
+        $v4 | Should -Be 'BBS-Guard-203-0-113-10'
+        Test-BbsGuardFirewallTextSafe -Text $v4 | Should -Be $true
+        Test-BbsGuardFirewallTextSafe -Text $v6 | Should -Be $true
+        $v6.Contains(':') | Should -Be $false
+        $v6.Contains('|') | Should -Be $false
+    }
+
+    It 'builds a safe display name' {
+        $display = Get-BbsGuardRuleDisplayName -IpAddress '203.0.113.10'
+        $display | Should -Be 'BBS Guard block 203.0.113.10'
+        Test-BbsGuardFirewallTextSafe -Text $display | Should -Be $true
+        $v6 = Get-BbsGuardRuleDisplayName -IpAddress '2001:db8::10'
+        Test-BbsGuardFirewallTextSafe -Text $v6 | Should -Be $true
+    }
+
+    It 'rewrites an unsafe rule group' {
+        ConvertTo-BbsGuardSafeRuleGroup -RuleGroup 'BBS-Guard' | Should -Be 'BBS-Guard'
+        $safe = ConvertTo-BbsGuardSafeRuleGroup -RuleGroup 'BBS|Guard*'
+        $safe | Should -Be 'BBS-Guard-'
+        Test-BbsGuardFirewallTextSafe -Text $safe | Should -Be $true
+        $name = Get-BbsGuardRuleName -IpAddress '203.0.113.10' -RuleGroup 'BBS|Guard*'
+        Test-BbsGuardFirewallTextSafe -Text $name | Should -Be $true
+    }
+
+    It 'sanitizes RuleGroup when merging config' {
+        $loaded = '{"RuleGroup":"BBS|Guard*"}' | ConvertFrom-Json
+        $config = Merge-BbsGuardConfig -Loaded $loaded
+        $config.RuleGroup | Should -Be 'BBS-Guard-'
+        Test-BbsGuardFirewallTextSafe -Text $config.RuleGroup | Should -Be $true
+    }
+}
+
 Describe 'Config merge' {
     It 'fills defaults when keys are missing' {
         $loaded = '{"Ports":[23,6400]}' | ConvertFrom-Json
