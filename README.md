@@ -1,5 +1,7 @@
 # BBS Guard
 
+Version 1.0.1
+
 BBS Guard is a small connection-flood blocker for Windows-hosted telnet BBSes. It watches one or more local TCP ports and, when a remote address connects too often or holds too many sessions at once, adds an inbound Windows Firewall rule that covers every port. Blocks expire on their own, usually after 24 hours.
 
 It was written for [The Windows Source BBS](https://windowssourcebbs.com) and is released here so other sysops can use the same approach.
@@ -9,7 +11,7 @@ The documentation site is published at [https://craigkoh.github.io/bbs-guard/](h
 ## What it does
 
 - Polls `Get-NetTCPConnection` about once a second for a configurable list of local ports.
-- Blocks a remote IP when it connects **more than 5 times in 60 seconds**, or has **more than 2 connections open at once**. Both limits are configurable.
+- Blocks a remote IP when it connects **more than 5 times in 60 seconds**, or has **more than 2 connections open at once**. Only `Established` and `SynReceived` connections count toward that concurrent limit; closing connections do not. Both limits are configurable.
 - Writes the block as an inbound Windows Firewall rule in the `BBS-Guard` group, covering all ports.
 - Expires blocks after a configurable time (default 24 hours). Expiry is stored in the rule description and in `state\blocks.json`, so a restart does not forget it.
 - Never blocks private (RFC1918), loopback, link-local, or CGNAT/Tailscale (`100.64.0.0/10`) addresses.

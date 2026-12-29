@@ -46,6 +46,9 @@
       <h2>A caller was blocked but is still online</h2>
       <p>That is expected. A firewall block stops new connections. A call that is already connected finishes normally.</p>
 
+      <h2>Does a closing connection count toward the concurrent limit?</h2>
+      <p>No. Guard counts only <code>Established</code> and <code>SynReceived</code> connections toward <code>MaxConcurrentConnections</code>. A session that is already closing, including <code>CloseWait</code>, <code>FinWait1</code>, <code>FinWait2</code>, <code>LastAck</code>, and <code>Closing</code>, does not count. Two live sessions plus one hanging-up session stay under the default limit of 2.</p>
+
       <h2>Guard blocked someone on my LAN</h2>
       <p>It should not. Private, loopback, link-local, and CGNAT/Tailscale addresses are never blocked. If a LAN caller still cannot connect, check Windows Firewall for a rule that Guard did not create, and confirm the caller is not arriving from a public address through NAT.</p>
 
@@ -80,7 +83,7 @@ Start-ScheduledTask -TaskName 'BBS-Guard'</code></pre>
     <footer>
       <p class="footer-credit">Craig Kohler, sysop of The Windows Source BBS</p>
       <p><a href="https://windowssourcebbs.com">https://windowssourcebbs.com</a></p>
-      <p>BBS Guard 1.0.0 · MIT License</p>
+      <p>BBS Guard 1.0.1 · MIT License</p>
     </footer>
   </div>
 </body>

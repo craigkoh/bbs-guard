@@ -93,7 +93,7 @@
           <tr>
             <td data-label="Key"><code>MaxConcurrentConnections</code></td>
             <td data-label="Default"><code>2</code></td>
-            <td data-label="Meaning">Guard blocks when an address has <em>more than</em> this many connections open at once. The default trips at 3 open connections.</td>
+            <td data-label="Meaning">Guard blocks when an address has <em>more than</em> this many connections open at once. Only <code>Established</code> and <code>SynReceived</code> connections count. Closing states such as <code>CloseWait</code>, <code>FinWait1</code>, <code>FinWait2</code>, <code>LastAck</code>, and <code>Closing</code> do not. The default trips at 3 counted connections.</td>
           </tr>
           <tr>
             <td data-label="Key"><code>BlockDurationHours</code></td>
@@ -165,7 +165,7 @@
     <footer>
       <p class="footer-credit">Craig Kohler, sysop of The Windows Source BBS</p>
       <p><a href="https://windowssourcebbs.com">https://windowssourcebbs.com</a></p>
-      <p>BBS Guard 1.0.0 · MIT License</p>
+      <p>BBS Guard 1.0.1 · MIT License</p>
     </footer>
   </div>
 </body>

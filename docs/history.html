@@ -49,13 +49,16 @@
       <h2><span class="history-date">December 28, 2026</span> — a tool for other sysops</h2>
       <p>By then the script had a config file, an allowlist, block expiry that survived a restart, dry-run mode, and notes about the mistakes that taught those features. Craig decided to release it as a general tool for other sysops who host a telnet BBS on Windows. This repository is that release.</p>
 
+      <h2><span class="history-date">December 28, 2026</span> — 1.0.1</h2>
+      <p>A replay of eight weeks of real traffic showed that 1.0.0 counted closing TCP connections toward the concurrent limit. An address with two live sessions and one hanging-up session could be blocked, which the original production Guard never did. Version 1.0.1 counts only <code>Established</code> and <code>SynReceived</code> connections, matching that original behavior.</p>
+
       <h2>Credit</h2>
       <p>Craig Kohler, sysop of The Windows Source BBS<br>
       <a href="https://windowssourcebbs.com">https://windowssourcebbs.com</a></p>
     </main>
 
     <footer>
-      <p>BBS Guard 1.0.0 · MIT License</p>
+      <p>BBS Guard 1.0.1 · MIT License</p>
     </footer>
   </div>
 </body>

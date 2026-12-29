@@ -33,14 +33,14 @@
       <p>It uses Windows PowerShell 5.1 and the tools that already ship with Windows. There are no extra modules to install.</p>
 
       <div class="panel">
-        <p><strong>Default limits.</strong> Guard blocks an address when it connects more than 5 times in 60 seconds, or when it has more than 2 connections open at once. You can change both numbers in the config file.</p>
+        <p><strong>Default limits.</strong> Guard blocks an address when it connects more than 5 times in 60 seconds, or when it has more than 2 connections open at once. Only established and handshake connections count toward that concurrent limit. You can change both numbers in the config file.</p>
       </div>
 
       <h2>What Guard watches</h2>
       <p>About once a second, Guard asks Windows for the current TCP connections on each port in your list. A new connection from a public address is counted. Guard then checks two things:</p>
       <ul>
         <li><strong>Rate.</strong> How many new connections that address opened in the last window.</li>
-        <li><strong>Concurrency.</strong> How many of that address's connections are open right now.</li>
+        <li><strong>Concurrency.</strong> How many of that address's connections are <code>Established</code> or <code>SynReceived</code> right now. Closing connections do not count.</li>
       </ul>
       <p>If either count is over the limit, Guard writes an inbound firewall rule in its own group, named <code>BBS-Guard</code> unless you change it. The rule covers all ports, because a flood on the BBS port is rarely the only traffic you want to stop from that address.</p>
 
@@ -78,7 +78,7 @@
     <footer>
       <p class="footer-credit">Craig Kohler, sysop of The Windows Source BBS</p>
       <p><a href="https://windowssourcebbs.com">https://windowssourcebbs.com</a></p>
-      <p>BBS Guard 1.0.0 · MIT License</p>
+      <p>BBS Guard 1.0.1 · MIT License</p>
     </footer>
   </div>
 </body>
