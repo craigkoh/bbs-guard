@@ -2,6 +2,10 @@
 
 All notable changes to BBS Guard are recorded here.
 
+## [1.0.2] - 2026-12-28
+
+1.0.0 and 1.0.1 could not create firewall rules on Windows because the rule description used a character Windows rejects. Descriptions now use space-separated key=value pairs and only letters, digits, and a small set of punctuation. Guard still reads the older pipe-separated descriptions if a rule already has one.
+
 ## [1.0.1] - 2026-12-28
 
 The concurrency limit now counts only connections that are fully open or still completing the handshake (`Established` and `SynReceived`). Connections that are already closing no longer count. Version 1.0.0 treated those closing connections as open, so an address with two live sessions and one hanging-up session could be blocked even though the original Guard would have left it alone.

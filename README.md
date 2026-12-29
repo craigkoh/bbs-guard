@@ -1,6 +1,6 @@
 # BBS Guard
 
-Version 1.0.1
+Version 1.0.2
 
 BBS Guard is a small connection-flood blocker for Windows-hosted telnet BBSes. It watches one or more local TCP ports and, when a remote address connects too often or holds too many sessions at once, adds an inbound Windows Firewall rule that covers every port. Blocks expire on their own, usually after 24 hours.
 

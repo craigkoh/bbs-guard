@@ -1,4 +1,4 @@
-# BBS Guard Windows runtime helpers.
+# BBS Guard 1.0.2 Windows runtime helpers.
 # Compatible with Windows PowerShell 5.1. No external modules.
 
 Set-StrictMode -Version 2.0
@@ -192,7 +192,8 @@ function Get-BbsGuardFirewallRules {
         return @()
     }
 
-    $rules = @(Get-NetFirewallRule -Group $RuleGroup -ErrorAction SilentlyContinue)
+    $group = ConvertTo-BbsGuardSafeRuleGroup -RuleGroup $RuleGroup
+    $rules = @(Get-NetFirewallRule -Group $group -ErrorAction SilentlyContinue)
     return $rules
 }
 
@@ -211,22 +212,27 @@ function Add-BbsGuardFirewallBlock {
         [string]$Description
     )
 
-    $existing = Get-NetFirewallRule -Name $RuleName -ErrorAction SilentlyContinue
+    $safeName = ConvertTo-BbsGuardSafeFirewallText -Text $RuleName
+    $safeGroup = ConvertTo-BbsGuardSafeRuleGroup -RuleGroup $RuleGroup
+    $safeDescription = ConvertTo-BbsGuardSafeFirewallText -Text $Description -MaxLength 255
+    $safeDisplay = Get-BbsGuardRuleDisplayName -IpAddress $IpAddress
+
+    $existing = Get-NetFirewallRule -Name $safeName -ErrorAction SilentlyContinue
     if ($existing) {
-        Set-NetFirewallRule -Name $RuleName -Description $Description -Enabled True | Out-Null
+        Set-NetFirewallRule -Name $safeName -Description $safeDescription -Enabled True | Out-Null
         return
     }
 
     New-NetFirewallRule `
-        -Name $RuleName `
-        -DisplayName ('BBS Guard block {0}' -f $IpAddress) `
-        -Group $RuleGroup `
+        -Name $safeName `
+        -DisplayName $safeDisplay `
+        -Group $safeGroup `
         -Direction Inbound `
         -Action Block `
         -RemoteAddress $IpAddress `
         -Protocol Any `
         -Profile Any `
-        -Description $Description | Out-Null
+        -Description $safeDescription | Out-Null
 }
 
 function Remove-BbsGuardFirewallBlock {
@@ -235,9 +241,10 @@ function Remove-BbsGuardFirewallBlock {
         [string]$RuleName
     )
 
-    $existing = Get-NetFirewallRule -Name $RuleName -ErrorAction SilentlyContinue
+    $safeName = ConvertTo-BbsGuardSafeFirewallText -Text $RuleName
+    $existing = Get-NetFirewallRule -Name $safeName -ErrorAction SilentlyContinue
     if ($existing) {
-        Remove-NetFirewallRule -Name $RuleName -ErrorAction Stop
+        Remove-NetFirewallRule -Name $safeName -ErrorAction Stop
     }
 }
 

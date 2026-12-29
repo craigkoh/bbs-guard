@@ -1,5 +1,5 @@
 #Requires -Version 5.1
-# BBS Guard 1.0.1
+# BBS Guard 1.0.2
 <#
 .SYNOPSIS
     BBS Guard watches telnet (and other) ports and blocks connection floods.
@@ -47,7 +47,7 @@ param(
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
-$script:BbsGuardVersion = '1.0.1'
+$script:BbsGuardVersion = '1.0.2'
 
 $root = $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($root)) {
