@@ -4,6 +4,8 @@ Version 1.0.2
 
 BBS Guard is a small connection-flood blocker for Windows-hosted telnet BBSes. It watches one or more local TCP ports and, when a remote address connects too often or holds too many sessions at once, adds an inbound Windows Firewall rule that covers every port. Blocks expire on their own, usually after 24 hours.
 
+It works with any BBS software that listens on a telnet port (Synchronet, Mystic, EleBBS, RemoteAccess, WWIV, and others), because it only counts connections and never looks inside a call.
+
 It was written for [The Windows Source BBS](https://windowssourcebbs.com) and is released here so other sysops can use the same approach.
 
 The documentation site is published at [https://craigkoh.github.io/bbs-guard/](https://craigkoh.github.io/bbs-guard/). The source lives in [`docs/`](docs/index.html).
